@@ -10,6 +10,8 @@ Dịch Anh–Việt trên small-PhoMT. Encoder và decoder đều dùng LSTM 3 l
 
 [Notebook bài làm](assignments.ipynb) có kết quả và đồ thị của cả ba bài.
 
+Code chia thành `data_utils/` cho dữ liệu và từ điển, `models/` cho mô hình dịch, `training/` cho huấn luyện và ROUGE-L, `utils/` cho đồ thị. Chọn bài chạy bằng `main.py`.
+
 Tải [small-PhoMT](https://drive.google.com/drive/folders/186OAOuSEYEDVcry7WP5UBdqECXo26QAb) và đặt `small-train.json`, `small-dev.json`, `small-test.json` trong `data/small-PhoMT/`. Chạy các lệnh sau trong thư mục `Thực Hành 4` bằng môi trường PyTorch có CUDA.
 
 ```bash

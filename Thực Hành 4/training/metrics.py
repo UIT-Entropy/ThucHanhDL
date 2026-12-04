@@ -1,4 +1,4 @@
-from vocab import tokenize
+from data_utils.vocab import tokenize
 
 
 def rouge_l(reference, prediction):
