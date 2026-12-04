@@ -45,5 +45,8 @@ python main.py --assignment 2
 python main.py --assignment 3
 ```
 
+## Thực hành 4
 
+Dịch Anh–Việt trên small-PhoMT với LSTM, Bahdanau attention và Luong attention.
 
+[Notebook bài làm](<Thực Hành 4/assignments.ipynb>) · [Cách chạy và kết quả](<Thực Hành 4/README.md>)
