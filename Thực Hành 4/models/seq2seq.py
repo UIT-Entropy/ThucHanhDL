@@ -8,14 +8,19 @@ class Seq2Seq(nn.Module):
         super().__init__()
         self.vocab = vocab
         self.attention = attention
+        bidirectional = attention == "bahdanau"
+        memory_size = hidden_size * (2 if bidirectional else 1)
         self.source_embedding = nn.Embedding(len(vocab.words["english"]), hidden_size, padding_idx=0)
         self.target_embedding = nn.Embedding(len(vocab.words["vietnamese"]), hidden_size, padding_idx=0)
-        self.encoder = nn.LSTM(hidden_size, hidden_size, 3, batch_first=True, dropout=0.1)
-        self.decoder = nn.LSTM(hidden_size * (2 if attention == "bahdanau" else 1), hidden_size, 3, batch_first=True, dropout=0.1)
-        if attention == "bahdanau":
-            self.key = nn.Linear(hidden_size, hidden_size, bias=False)
+        self.encoder = nn.LSTM(hidden_size, hidden_size, 3, batch_first=True, dropout=0.1, bidirectional=bidirectional)
+        self.decoder = nn.LSTM(hidden_size + (memory_size if bidirectional else 0), hidden_size, 3, batch_first=True, dropout=0.1)
+        if bidirectional:
+            self.hidden_bridge = nn.Linear(memory_size, hidden_size)
+            self.cell_bridge = nn.Linear(memory_size, hidden_size)
+            self.key = nn.Linear(memory_size, hidden_size, bias=False)
             self.query = nn.Linear(hidden_size, hidden_size, bias=False)
             self.energy = nn.Linear(hidden_size, 1, bias=False)
+            self.readout = nn.Linear(hidden_size * 2 + memory_size, hidden_size * 2)
         if attention == "luong":
             self.key = nn.Linear(hidden_size, hidden_size, bias=False)
             self.combine = nn.Linear(hidden_size * 2, hidden_size)
@@ -26,6 +31,9 @@ class Seq2Seq(nn.Module):
         packed = pack_padded_sequence(self.source_embedding(source), lengths, batch_first=True, enforce_sorted=False)
         packed, state = self.encoder(packed)
         memory, _ = pad_packed_sequence(packed, batch_first=True, total_length=source.size(1))
+        if self.attention == "bahdanau":
+            hidden, cell = (value.reshape(3, 2, len(source), -1).transpose(1, 2).flatten(2) for value in state)
+            state = self.hidden_bridge(hidden).tanh(), self.cell_bridge(cell).tanh()
         keys = self.key(memory) if self.attention else None
         return memory, keys, mask, state
 
@@ -33,8 +41,13 @@ class Seq2Seq(nn.Module):
         if self.attention == "bahdanau":
             scores = self.energy(torch.tanh(keys + self.query(state[0][-1]).unsqueeze(1))).transpose(1, 2)
             context = self.context(scores, memory, mask)
-            embeddings = torch.cat((embeddings, context), dim=-1)
-        features, state = self.decoder(embeddings, state)
+            decoder_input = torch.cat((embeddings, context), dim=-1)
+        else:
+            decoder_input = embeddings
+        features, state = self.decoder(decoder_input, state)
+        if self.attention == "bahdanau":
+            readout = self.readout(torch.cat((features, embeddings, context), dim=-1))
+            features = readout.unflatten(-1, (-1, 2)).amax(dim=-1)
         if self.attention == "luong":
             scores = features @ keys.transpose(1, 2)
             context = self.context(scores, memory, mask)

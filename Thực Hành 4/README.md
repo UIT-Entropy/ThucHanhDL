@@ -1,11 +1,11 @@
 # Thực hành 4
 
-Dịch Anh–Việt trên small-PhoMT. Encoder và decoder đều dùng LSTM 3 lớp, hidden size 256. Huấn luyện 5 epoch bằng Adam.
+Dịch Anh–Việt trên small-PhoMT. Encoder và decoder dùng LSTM 3 lớp, hidden size 256. Bài 2 dùng encoder hai chiều (256 mỗi chiều), additive attention và maxout. Bài 3 dùng Luong global attention với điểm general. Huấn luyện 5 epoch bằng Adam.
 
 | Bài | Mô hình | ROUGE-L test |
 |---|---|---:|
 | 1 | LSTM | 0.1708 |
-| 2 | LSTM + Bahdanau attention | 0.1652 |
+| 2 | BiLSTM encoder + Bahdanau attention | 0.3011 |
 | 3 | LSTM + Luong attention | 0.2208 |
 
 [Notebook bài làm](assignments.ipynb) có kết quả và đồ thị của cả ba bài.
